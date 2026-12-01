@@ -145,7 +145,23 @@ class JellyfinRemote(Remote):
                 command = params.get("command") if params else None
                 if not command:
                     return StatusCodes.BAD_REQUEST
-                await self._dispatch_command(command)
+                repeat = max(1, int(params.get("repeat", 1) or 1))
+                delay = int(params.get("delay", 0) or 0) / 1000
+                for index in range(repeat):
+                    await self._dispatch_command(command)
+                    if delay and index < repeat - 1:
+                        await asyncio.sleep(delay)
+            elif cmd_id == Commands.SEND_CMD_SEQUENCE:
+                sequence = params.get("sequence") if params else None
+                if isinstance(sequence, str):
+                    sequence = sequence.split(",")
+                if not sequence:
+                    return StatusCodes.BAD_REQUEST
+                delay = int(params.get("delay", 0) or 0) / 1000
+                for index, command in enumerate(sequence):
+                    await self._dispatch_command(str(command).strip())
+                    if delay and index < len(sequence) - 1:
+                        await asyncio.sleep(delay)
             else:
                 return StatusCodes.NOT_IMPLEMENTED
 
